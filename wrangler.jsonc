@@ -1,0 +1,6 @@
+{
+  "$schema": "node_modules:wranglerjson-schema",
+  "name": "metadata-extractor",
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": ["nodejs_compat"]
+}
