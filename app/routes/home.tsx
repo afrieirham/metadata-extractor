@@ -1,7 +1,7 @@
 import { Form, useActionData, useNavigation } from "react-router";
 import { z } from "zod";
 import * as cheerio from "cheerio";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 
 const urlSchema = z
   .string()
@@ -158,6 +158,34 @@ export default function Home() {
 
   const showRawData = actionData && "metadata" in actionData;
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [storedMetadata, setStoredMetadata] = useState<Metadata | null>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("metadata");
+    if (saved) {
+      try {
+        setStoredMetadata(JSON.parse(saved));
+      } catch {
+        localStorage.removeItem("metadata");
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (actionData && "metadata" in actionData && actionData.metadata) {
+      setStoredMetadata(actionData.metadata);
+      localStorage.setItem("metadata", JSON.stringify(actionData.metadata));
+    }
+  }, [actionData]);
+
+  const clearMetadata = useCallback(() => {
+    setStoredMetadata(null);
+    localStorage.removeItem("metadata");
+  }, []);
+
+  const currentMetadata =
+    (actionData && "metadata" in actionData && actionData.metadata) ||
+    storedMetadata;
 
   const copyToClipboard = useCallback((text: string, field: string) => {
     navigator.clipboard.writeText(text);
@@ -166,13 +194,13 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-900">
       <div className="container mx-auto px-4 py-16 max-w-2xl">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+          <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
             Metadata Extractor
           </h1>
-          <p className="text-slate-400">
+          <p className="text-gray-600">
             Extract OpenGraph, Twitter Cards, and SEO metadata from any URL
           </p>
         </div>
@@ -183,59 +211,68 @@ export default function Home() {
               type="text"
               name="url"
               placeholder="Enter URL (e.g., https://github.com)"
-              className="flex-1 px-4 py-3 rounded-lg bg-slate-700 border border-slate-600 focus:border-blue-500 focus:outline-none text-white placeholder-slate-400"
+              className="flex-1 px-4 py-3 rounded-lg bg-white border border-gray-300 focus:border-blue-500 focus:outline-none text-gray-900 placeholder-gray-400"
               required
             />
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:cursor-not-allowed rounded-lg font-medium transition-colors"
+              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed rounded-lg font-medium transition-colors text-white"
             >
               {isSubmitting ? "Extracting..." : "Extract"}
             </button>
+            {storedMetadata && (
+              <button
+                type="button"
+                onClick={clearMetadata}
+                className="px-4 py-3 bg-gray-200 hover:bg-gray-300 rounded-lg font-medium transition-colors text-gray-700"
+              >
+                Clear
+              </button>
+            )}
           </div>
         </Form>
 
         {actionData && "error" in actionData && (
-          <div className="mb-6 p-4 bg-red-900/50 border border-red-700 rounded-lg text-red-200">
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
             {actionData.error}
           </div>
         )}
 
         {isSubmitting && (
-          <div className="mb-6 p-8 bg-slate-800 rounded-lg flex items-center justify-center">
+          <div className="mb-6 p-8 bg-white rounded-lg flex items-center justify-center">
             <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
           </div>
         )}
 
-        {actionData && "metadata" in actionData && actionData.metadata && (
+        {currentMetadata && (
           <>
             <div className="grid gap-3 mb-6">
               {[
                 {
                   label: "Title",
-                  value: actionData.metadata.title,
+                  value: currentMetadata.title,
                   key: "title",
                 },
                 {
                   label: "Description",
-                  value: actionData.metadata.description,
+                  value: currentMetadata.description,
                   key: "description",
                 },
                 {
                   label: "Image URL",
-                  value: actionData.metadata.image,
+                  value: currentMetadata.image,
                   key: "image",
                 },
                 {
                   label: "Site Name",
-                  value: actionData.metadata.siteName,
+                  value: currentMetadata.siteName,
                   key: "siteName",
                 },
-                { label: "URL", value: actionData.metadata.url, key: "url" },
+                { label: "URL", value: currentMetadata.url, key: "url" },
                 {
                   label: "Favicon",
-                  value: actionData.metadata.favicon,
+                  value: currentMetadata.favicon,
                   key: "favicon",
                 },
               ].map(
@@ -243,18 +280,18 @@ export default function Home() {
                   value && (
                     <div
                       key={key}
-                      className="bg-slate-800 rounded-lg p-4 flex items-start justify-between gap-3"
+                      className="bg-white rounded-lg p-4 flex items-start justify-between gap-3 shadow-sm border border-gray-200"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs text-slate-400 uppercase tracking-wide mb-1">
+                        <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
                           {label}
                         </p>
-                        <p className="text-sm text-white break-all">{value}</p>
+                        <p className="text-sm text-gray-900 break-all">{value}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => copyToClipboard(value, key)}
-                        className="shrink-0 px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-xs font-medium transition-colors flex items-center gap-1.5"
+                        className="shrink-0 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded text-xs font-medium transition-colors flex items-center gap-1.5"
                       >
                         {copiedField === key ? (
                           <>
@@ -299,18 +336,18 @@ export default function Home() {
               )}
             </div>
 
-            <div className="bg-slate-800 rounded-lg overflow-hidden">
+            <div className="bg-white rounded-lg overflow-hidden shadow-sm border border-gray-200">
               <div className="px-4 py-3 flex items-center justify-between">
                 <span className="font-medium">Raw JSON</span>
                 <button
                   type="button"
                   onClick={() =>
                     copyToClipboard(
-                      JSON.stringify(actionData.metadata, null, 2),
+                      JSON.stringify(currentMetadata, null, 2),
                       "json",
                     )
                   }
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 rounded text-xs font-medium transition-colors flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 rounded text-xs font-medium transition-colors flex items-center gap-1.5 text-white"
                 >
                   {copiedField === "json" ? (
                     <>
@@ -351,40 +388,40 @@ export default function Home() {
                   )}
                 </button>
               </div>
-              <pre className="px-4 pb-4 text-sm text-slate-300 overflow-x-auto">
-                {JSON.stringify(actionData.metadata, null, 2)}
+              <pre className="px-4 pb-4 text-sm text-gray-600 overflow-x-auto">
+                {JSON.stringify(currentMetadata, null, 2)}
               </pre>
             </div>
 
-            <div className="bg-slate-800 rounded-lg overflow-hidden mb-6">
-              <div className="aspect-video relative bg-slate-700">
-                {actionData.metadata.image ? (
+            <div className="bg-white rounded-lg overflow-hidden mb-6 shadow-sm border border-gray-200">
+              <div className="aspect-video relative bg-gray-100">
+                {currentMetadata.image ? (
                   <img
-                    src={actionData.metadata.image}
-                    alt={actionData.metadata.title || "Preview"}
+                    src={currentMetadata.image}
+                    alt={currentMetadata.title || "Preview"}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       e.currentTarget.style.display = "none";
                     }}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-500">
+                  <div className="w-full h-full flex items-center justify-center text-gray-400">
                     No image available
                   </div>
                 )}
               </div>
               <div className="p-5">
-                {actionData.metadata.siteName && (
-                  <p className="text-xs text-slate-400 uppercase tracking-wide mb-1">
-                    {actionData.metadata.siteName}
+                {currentMetadata.siteName && (
+                  <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                    {currentMetadata.siteName}
                   </p>
                 )}
-                <h2 className="text-xl font-semibold mb-2 text-white">
-                  {actionData.metadata.title || "No title"}
+                <h2 className="text-xl font-semibold mb-2 text-gray-900">
+                  {currentMetadata.title || "No title"}
                 </h2>
-                {actionData.metadata.description && (
-                  <p className="text-slate-300 text-sm line-clamp-3">
-                    {actionData.metadata.description}
+                {currentMetadata.description && (
+                  <p className="text-gray-600 text-sm line-clamp-3">
+                    {currentMetadata.description}
                   </p>
                 )}
               </div>
