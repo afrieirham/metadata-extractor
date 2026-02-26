@@ -159,6 +159,7 @@ export default function Home() {
   const showRawData = actionData && "metadata" in actionData;
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [storedMetadata, setStoredMetadata] = useState<Metadata | null>(null);
+  const [editedDescription, setEditedDescription] = useState<string>("");
 
   useEffect(() => {
     const saved = localStorage.getItem("metadata");
@@ -174,6 +175,7 @@ export default function Home() {
   useEffect(() => {
     if (actionData && "metadata" in actionData && actionData.metadata) {
       setStoredMetadata(actionData.metadata);
+      setEditedDescription(actionData.metadata.description || "");
       localStorage.setItem("metadata", JSON.stringify(actionData.metadata));
     }
   }, [actionData]);
@@ -256,8 +258,10 @@ export default function Home() {
                 },
                 {
                   label: "Description",
-                  value: currentMetadata.description,
+                  value: editedDescription,
                   key: "description",
+                  isTextarea: true,
+                  onChange: (val: string) => setEditedDescription(val),
                 },
                 {
                   label: "Image URL",
@@ -276,7 +280,7 @@ export default function Home() {
                   key: "favicon",
                 },
               ].map(
-                ({ label, value, key }) =>
+                ({ label, value, key, isTextarea, onChange }) =>
                   value && (
                     <div
                       key={key}
@@ -286,51 +290,62 @@ export default function Home() {
                         <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
                           {label}
                         </p>
-                        <p className="text-sm text-gray-900 break-all">{value}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(value, key)}
-                        className="shrink-0 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded text-xs font-medium transition-colors flex items-center gap-1.5"
-                      >
-                        {copiedField === key ? (
-                          <>
-                            <svg
-                              className="w-3.5 h-3.5"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                              aria-hidden="true"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M5 13l4 4L19 7"
-                              />
-                            </svg>
-                            Copied!
-                          </>
+                        {isTextarea ? (
+                          <textarea
+                            value={value}
+                            onChange={(e) => onChange?.(e.target.value)}
+                            className="w-full text-sm text-gray-900 break-all resize-none border border-gray-200 rounded p-2 focus:border-blue-500 focus:outline-none"
+                            rows={3}
+                          />
                         ) : (
-                          <>
-                            <svg
-                              className="w-3.5 h-3.5"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                              aria-hidden="true"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                              />
-                            </svg>
-                            Copy
-                          </>
+                          <p className="text-sm text-gray-900 break-all">{value}</p>
                         )}
-                      </button>
+                      </div>
+                      {!isTextarea && (
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(value, key)}
+                          className="shrink-0 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded text-xs font-medium transition-colors flex items-center gap-1.5"
+                        >
+                          {copiedField === key ? (
+                            <>
+                              <svg
+                                className="w-3.5 h-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M5 13l4 4L19 7"
+                                />
+                              </svg>
+                              Copied!
+                            </>
+                          ) : (
+                            <>
+                              <svg
+                                className="w-3.5 h-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                                />
+                              </svg>
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
                   ),
               )}
@@ -343,7 +358,11 @@ export default function Home() {
                   type="button"
                   onClick={() =>
                     copyToClipboard(
-                      JSON.stringify(currentMetadata, null, 2),
+                      JSON.stringify(
+                        { ...currentMetadata, description: editedDescription },
+                        null,
+                        2,
+                      ),
                       "json",
                     )
                   }
@@ -419,9 +438,9 @@ export default function Home() {
                 <h2 className="text-xl font-semibold mb-2 text-gray-900">
                   {currentMetadata.title || "No title"}
                 </h2>
-                {currentMetadata.description && (
+                {editedDescription && (
                   <p className="text-gray-600 text-sm line-clamp-3">
-                    {currentMetadata.description}
+                    {editedDescription}
                   </p>
                 )}
               </div>
